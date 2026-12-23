@@ -4,7 +4,6 @@
 #include "Reservation.hpp"
 #include "IReservationRepository.h"
 #include <algorithm>
-#include <deque>
 #include <iostream>
 #include <map>
 #include <string>
@@ -18,7 +17,8 @@ class ReservationController {
 private:
     ParkingSpot* spots;
     int spotCount;
-    deque<Reservation> reservations;   // deque: pointers handed out stay valid as it grows
+    Reservation* reservations[MAX_RESERVATIONS];   // fixed array; pointers stay valid
+    int reservationCount = 0;
     int nextId = 1;
     IReservationRepository* repository;   // optional; nullptr = keep everything in memory only
 
@@ -41,7 +41,11 @@ private:
         }
 
         for (const auto& r : saved) {
-            reservations.push_back(r);
+            if (reservationCount >= MAX_RESERVATIONS) {
+                cerr << "Warning: too many saved reservations; the rest were ignored.\n";
+                break;
+            }
+            reservations[reservationCount++] = new Reservation(r);
             size_t dash = r.getReservationId().rfind('-');   // ids look like "RES-12"
             if (dash != string::npos) {
                 try {
@@ -59,7 +63,10 @@ private:
     void persist() {
         if (!repository) return;
 
-        vector<Reservation> all(reservations.begin(), reservations.end());
+        vector<Reservation> all;
+        for (int i = 0; i < reservationCount; i++) {
+            all.push_back(*reservations[i]);
+        }
         map<string, SpotStatus> statuses;
         for (int i = 0; i < spotCount; i++) {
             statuses[spots[i].getSpotId()] = spots[i].getStatus();
@@ -78,6 +85,12 @@ public:
     ReservationController(ParkingSpot* spotArray, int count, IReservationRepository* repo = nullptr)
         : spots(spotArray), spotCount(count), repository(repo) {
         restore();
+    }
+
+    ~ReservationController() {
+        for (int i = 0; i < reservationCount; i++) {
+            delete reservations[i];
+        }
     }
 
     ReservationController(const ReservationController&) = delete;
@@ -103,9 +116,9 @@ public:
     }
 
     Reservation* findReservation(const string& reservationId) {
-        for (auto& r : reservations) {
-            if (r.getReservationId() == reservationId) {
-                return &r;
+        for (int i = 0; i < reservationCount; i++) {
+            if (reservations[i]->getReservationId() == reservationId) {
+                return reservations[i];
             }
         }
         return nullptr;
@@ -118,7 +131,7 @@ public:
         long long startTime,
         int durationHours
     ) {
-        if (static_cast<int>(reservations.size()) >= MAX_RESERVATIONS) {
+        if (reservationCount >= MAX_RESERVATIONS) {
             throw logic_error("Maximum number of reservations reached.");
         }
 
@@ -136,13 +149,15 @@ public:
         spot->reserve();
         nextId++;
 
-        reservations.push_back(reservation);
+        Reservation* stored = new Reservation(reservation);
+        reservations[reservationCount++] = stored;
         persist();
-        return &reservations.back();
+        return stored;
     }
 
     bool hasConfirmedBooking(const string& plate, const string& spotId) const {
-        for (const auto& r : reservations) {
+        for (int i = 0; i < reservationCount; i++) {
+            const Reservation& r = *reservations[i];
             if (r.getVehiclePlate() == plate &&
                 r.getSpotId() == spotId &&
                 r.getStatus() == ReservationStatus::Confirmed) {
