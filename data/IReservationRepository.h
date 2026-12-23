@@ -1,8 +1,8 @@
 #ifndef IRESERVATIONREPOSITORY_H
 #define IRESERVATIONREPOSITORY_H
 
-#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 #include "Reservation.hpp"
 #include "ParkingSpot.hpp"
@@ -14,10 +14,10 @@ public:
     virtual ~IReservationRepository() {}
 
     virtual void load(std::vector<Reservation>& reservations,
-                      std::map<std::string, SpotStatus>& spotStatuses) = 0;
+                      std::vector<std::pair<std::string, SpotStatus>>& spotStatuses) = 0;
 
     virtual void save(const std::vector<Reservation>& reservations,
-                      const std::map<std::string, SpotStatus>& spotStatuses) = 0;
+                      const std::vector<std::pair<std::string, SpotStatus>>& spotStatuses) = 0;
 };
 
 #endif
