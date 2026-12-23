@@ -2,9 +2,10 @@
 #define CSVRESERVATIONREPOSITORY_H
 
 #include <string>
+#include <utility>
+#include <vector>
 #include "IReservationRepository.h"
 
-// Stores data in <directory>/reservations.csv and spots.csv.
 class CsvReservationRepository : public IReservationRepository {
 private:
     std::string reservationsPath;
@@ -14,10 +15,10 @@ public:
     explicit CsvReservationRepository(const std::string& directory);
 
     void load(std::vector<Reservation>& reservations,
-              std::map<std::string, SpotStatus>& spotStatuses) override;
+              std::vector<std::pair<std::string, SpotStatus>>& spotStatuses) override;
 
     void save(const std::vector<Reservation>& reservations,
-              const std::map<std::string, SpotStatus>& spotStatuses) override;
+              const std::vector<std::pair<std::string, SpotStatus>>& spotStatuses) override;
 };
 
 #endif
