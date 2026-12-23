@@ -25,7 +25,7 @@ CsvReservationRepository::CsvReservationRepository(const string& directory)
       spotsPath((filesystem::path(directory) / "spots.csv").string()) {}
 
 void CsvReservationRepository::save(const vector<Reservation>& reservations,
-                                    const map<string, SpotStatus>& spotStatuses) {
+                                    const vector<pair<string, SpotStatus>>& spotStatuses) {
     vector<csv::Row> reservationRows;
     for (const auto& r : reservations) {
         reservationRows.push_back({r.getReservationId(), r.getUserId(), r.getVehiclePlate(), r.getSpotId(),
@@ -44,7 +44,7 @@ void CsvReservationRepository::save(const vector<Reservation>& reservations,
 }
 
 void CsvReservationRepository::load(vector<Reservation>& reservations,
-                                    map<string, SpotStatus>& spotStatuses) {
+                                    vector<pair<string, SpotStatus>>& spotStatuses) {
     for (const auto& r : csv::readFile(reservationsPath)) {
         try {
             if (r.size() < 7) throw invalid_argument("too few columns");
@@ -58,7 +58,7 @@ void CsvReservationRepository::load(vector<Reservation>& reservations,
     for (const auto& r : csv::readFile(spotsPath)) {
         try {
             if (r.size() < 2) throw invalid_argument("too few columns");
-            spotStatuses[r[0]] = spotStatusFromString(r[1]);
+            spotStatuses.push_back({r[0], spotStatusFromString(r[1])});
         } catch (const exception&) {
             csv::warnBadRow(spotsPath);
         }
